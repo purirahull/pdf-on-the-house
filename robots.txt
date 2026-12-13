@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://purirahull.github.io/pdf-on-the-house/sitemap.xml
