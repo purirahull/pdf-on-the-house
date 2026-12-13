@@ -60,6 +60,11 @@ h1,h2,h3{font-family:Sora,system-ui,sans-serif}
 .btn.primary:hover{filter:brightness(1.1)}
 .btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
 .btn.sm{min-height:38px;padding:6px 14px;font-size:14px;border-radius:10px}
+.modal{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:20px;background:rgba(5,6,15,.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.mbox{width:min(380px,100%);padding:26px;border-radius:24px;display:flex;flex-direction:column;gap:14px;align-items:center;text-align:center;background:rgba(20,22,45,.92)}
+.qrbox{width:240px;height:240px;padding:10px;background:#fff;border-radius:16px;display:grid;place-items:center;color:#333}.qrbox svg{width:100%;height:100%;display:block}
+.qrurl{font-size:13px;color:var(--mut);word-break:break-all}
+@media (max-width:700px) and (pointer:coarse){#qrBtn{display:none}}
 .btn.danger{background:rgba(255,92,170,.16);border-color:rgba(255,92,170,.5);color:#ffd0e6}
 .hero{display:flex;flex-wrap:wrap;gap:48px;align-items:center}
 .hero .txt{flex:1 1 440px;display:flex;flex-direction:column;gap:22px}
@@ -147,7 +152,8 @@ input[type=range]{accent-color:#7c5cff;width:100%;min-height:30px}
   <div class="links">
     <a href="#tools">All tools</a>
     <a href="#privacy">How it stays private</a>
-    <a class="btn sm" href="https://github.com/purirahull/pdf-on-the-house" target="_blank" rel="noopener">Star on GitHub</a>
+    <button class="btn sm" type="button" id="qrBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Open on phone</button>
+      <a class="btn sm" href="https://github.com/purirahull/pdf-on-the-house" target="_blank" rel="noopener">Star on GitHub</a>
     <a class="btn sm coffee" href="https://buymeacoffee.com/rahulcodess" target="_blank" rel="noopener">☕ Buy me a coffee</a>
   </div>
 </nav>
@@ -242,6 +248,15 @@ input[type=range]{accent-color:#7c5cff;width:100%;min-height:30px}
   </main>
 
   <footer><span>PDF On The House · free and open source</span><span>Your files never leave your device.</span></footer>
+</div>
+<div class="modal" id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrTitle" hidden>
+  <div class="mbox glass">
+    <h2 id="qrTitle" style="font-size:24px">Open on your phone</h2>
+    <p class="hint" style="margin:0">Point your phone's camera at the code. It opens this exact page.</p>
+    <div class="qrbox" id="qrBox"></div>
+    <div class="qrurl" id="qrUrl"></div>
+    <div class="row" style="justify-content:center"><button class="btn sm" type="button" id="qrCopy">Copy link</button><button class="btn sm" type="button" id="qrClose">Close</button></div>
+  </div>
 </div>
 <div id="toast" role="status"></div>
 
@@ -995,6 +1010,23 @@ $('#tRun').addEventListener('click', async () => {
   } catch(e){ console.error(e); status(''); toast(e.message || 'Something went wrong.'); }
   btn.disabled = state.files.length < (t.min || 1);
 });
+
+/* ---------- open on phone (QR) ---------- */
+const QR_LIB = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';
+async function showQR(){
+  const url = location.href;
+  $('#qrModal').hidden = false; $('#qrUrl').textContent = url; $('#qrBox').textContent = 'Making QR code…';
+  $('#qrClose').focus();
+  try { await need(QR_LIB); const q = qrcode(0, 'M'); q.addData(url); q.make(); $('#qrBox').innerHTML = q.createSvgTag({ cellSize: 8, margin: 1, scalable: true }); }
+  catch(e){ $('#qrBox').textContent = "Couldn't load the QR maker. Check your connection."; }
+}
+const hideQR = () => { if (!$('#qrModal').hidden){ $('#qrModal').hidden = true; $('#qrBtn').focus(); } };
+$('#qrBtn').addEventListener('click', showQR);
+$('#qrClose').addEventListener('click', hideQR);
+$('#qrModal').addEventListener('click', e => { if (e.target.id === 'qrModal') hideQR(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') hideQR(); });
+window.addEventListener('hashchange', () => { if (!$('#qrModal').hidden) showQR(); });
+$('#qrCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(location.href); toast('Link copied.'); } catch(e){ toast('Copy failed. Select the link and copy it instead.'); } });
 
 /* ---------- per-page SEO meta ---------- */
 const SITE = 'https://purirahull.github.io/pdf-on-the-house/';
