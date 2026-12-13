@@ -44,6 +44,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-
 a{color:#c7cdff;text-decoration:none}a:hover{color:#fff}
 h1,h2,h3{font-family:Sora,system-ui,sans-serif}
 :focus-visible{outline:2px solid var(--b);outline-offset:2px}
+.btn.coffee{background:#ffdd00;border-color:#ffdd00;color:#1a1400}.btn.coffee:hover{background:#ffe740;color:#1a1400}
 .blob{position:fixed;border-radius:50%;pointer-events:none;z-index:0}
 .b1{width:620px;height:620px;left:-160px;top:-180px;background:radial-gradient(circle,rgba(124,92,255,.5),transparent 70%)}
 .b2{width:560px;height:560px;right:-140px;top:30vh;background:radial-gradient(circle,rgba(34,211,238,.4),transparent 70%)}
@@ -139,16 +140,17 @@ input[type=range]{accent-color:#7c5cff;width:100%;min-height:30px}
 
 <div class="wrap">
   <nav class="nav glass">
-    <a href="#" class="logo">
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#a99bff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14l2 2 4-4"/></svg>
-      PDF On The House
-    </a>
-    <div class="links">
-      <a href="#tools">All tools</a>
-      <a href="#privacy">How it stays private</a>
-      <a class="btn sm" href="https://github.com/purirahull/pdf-on-the-house" target="_blank" rel="noopener">Star on GitHub</a>
-    </div>
-  </nav>
+  <a href="#" class="logo">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#a99bff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 14l2 2 4-4"/></svg>
+    PDF On The House
+  </a>
+  <div class="links">
+    <a href="#tools">All tools</a>
+    <a href="#privacy">How it stays private</a>
+    <a class="btn sm" href="https://github.com/purirahull/pdf-on-the-house" target="_blank" rel="noopener">Star on GitHub</a>
+    <a class="btn sm coffee" href="https://buymeacoffee.com/rahulcodess" target="_blank" rel="noopener">☕ Buy me a coffee</a>
+  </div>
+</nav>
 
   <!-- ================= HOME ================= -->
   <main id="home" class="sec" style="gap:64px">
