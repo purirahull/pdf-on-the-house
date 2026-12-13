@@ -64,6 +64,19 @@ h1,h2,h3{font-family:Sora,system-ui,sans-serif}
 .qrbox{width:240px;height:240px;padding:10px;background:#fff;border-radius:16px;display:grid;place-items:center;color:#333}.qrbox svg{width:100%;height:100%;display:block}
 .qrurl{font-size:13px;color:var(--mut);word-break:break-all}
 @media (max-width:700px) and (pointer:coarse){#qrBtn{display:none}}
+.mbox.beam{width:min(720px,100%);max-height:94vh;overflow:auto;align-items:stretch;text-align:left}
+.mbox.beam.live{width:min(1400px,100%)}
+.bhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.tabs{display:flex;gap:6px;padding:5px;border-radius:14px;background:rgba(255,255,255,.06);align-self:flex-start}
+.tabs button{min-height:40px;padding:8px 20px;border:0;border-radius:10px;background:transparent;color:var(--soft);font:600 15px Inter,sans-serif;cursor:pointer}
+.tabs button[aria-selected=true]{background:linear-gradient(90deg,var(--a),var(--b));color:#fff}
+.drop.small{min-height:120px}
+.chk{flex-direction:row!important;align-items:center;gap:10px!important;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:#7c5cff}
+.cwrap{display:flex;justify-content:center}
+#beamCanvas{background:#fff;border-radius:10px;display:block;image-rendering:pixelated}
+#recvVideo{width:100%;max-height:52vh;border-radius:14px;background:#000;object-fit:cover;display:block}
+.pbar{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden}.pbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--b));transition:width .2s}
 .btn.danger{background:rgba(255,92,170,.16);border-color:rgba(255,92,170,.5);color:#ffd0e6}
 .hero{display:flex;flex-wrap:wrap;gap:48px;align-items:center}
 .hero .txt{flex:1 1 440px;display:flex;flex-direction:column;gap:22px}
@@ -151,7 +164,8 @@ input[type=range]{accent-color:#7c5cff;width:100%;min-height:30px}
   <div class="links">
     <a href="#tools">All tools</a>
     <a href="#privacy">How it stays private</a>
-    <button class="btn sm" type="button" id="qrBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Open on phone</button>
+    <button class="btn sm" type="button" id="beamBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v1M14 20h1M18 18h3v3"/></svg>Beam files</button>
+      <button class="btn sm" type="button" id="qrBtn"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Open on phone</button>
       <a class="btn sm" href="https://github.com/purirahull/pdf-on-the-house" target="_blank" rel="noopener">Star on GitHub</a>
     <a class="btn sm coffee" href="https://buymeacoffee.com/rahulcodess" target="_blank" rel="noopener">☕ Buy me a coffee</a>
   </div>
@@ -255,6 +269,35 @@ input[type=range]{accent-color:#7c5cff;width:100%;min-height:30px}
     <div class="qrbox" id="qrBox"></div>
     <div class="qrurl" id="qrUrl"></div>
     <div class="row" style="justify-content:center"><button class="btn sm" type="button" id="qrCopy">Copy link</button><button class="btn sm" type="button" id="qrClose">Close</button></div>
+  </div>
+</div>
+<div class="modal" id="beamModal" role="dialog" aria-modal="true" aria-labelledby="beamTitle" hidden>
+  <div class="mbox glass beam" id="beamBox">
+    <div class="bhead"><h2 id="beamTitle" style="font-size:24px">Beam files by QR</h2><button class="ib" type="button" id="beamClose" aria-label="Close">✕</button></div>
+    <p class="hint" style="margin:0">Move files between your phone and computer with flashing QR codes. No internet, no server, no pairing: just a screen and a camera.</p>
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="tabSend" aria-selected="true">Send</button><button type="button" role="tab" id="tabRecv" aria-selected="false">Receive</button></div>
+    <div id="paneSend" style="display:flex;flex-direction:column;gap:16px">
+      <div id="sendSetup" style="display:flex;flex-direction:column;gap:16px">
+        <label class="drop small" id="beamDrop"><input type="file" id="beamInput" multiple hidden><b style="font-size:18px">Choose files to send</b><span>Works best for files under about 2 MB</span></label>
+        <div class="flist" id="beamList"></div>
+        <div class="opts">
+          <label>Speed<select id="beamMode"><option value="1">Steady: 1 code, easiest to scan</option><option value="2">Fast: 2 codes</option><option value="4">Turbo: 4 codes</option></select></label>
+          <label>Frames per second: <span id="fpsV">12</span><input type="range" id="beamFps" min="4" max="20" value="12"></label>
+          <label class="chk wide"><input type="checkbox" id="beamShrink" checked> Shrink photos first (much faster, still sharp)</label>
+        </div>
+        <div class="row"><button class="btn primary" type="button" id="beamStart" disabled>Start beaming</button><span class="hint" id="beamEst"></span></div>
+      </div>
+      <div id="sendLive" hidden style="display:flex;flex-direction:column;gap:12px">
+        <div class="cwrap"><canvas id="beamCanvas" aria-label="Flashing QR codes carrying your files"></canvas></div>
+        <div class="row" style="justify-content:space-between"><span class="hint" id="beamInfo"></span><button class="btn sm" type="button" id="beamStop">Stop</button></div>
+        <span class="hint">Turn your screen brightness up. If the other device struggles, pick Steady or lower the frames per second.</span>
+      </div>
+    </div>
+    <div id="paneRecv" hidden style="display:flex;flex-direction:column;gap:16px">
+      <div class="row" id="recvSetup"><button class="btn primary" type="button" id="recvStart">Start camera</button><span class="hint">Then point it at the flashing codes on the other device.</span></div>
+      <div id="recvLive" hidden style="display:flex;flex-direction:column;gap:12px"><video id="recvVideo" playsinline muted></video><div class="pbar"><i id="recvBar"></i></div><div class="row" style="justify-content:space-between"><span class="hint" id="recvInfo"></span><button class="btn sm" type="button" id="recvStop">Stop camera</button></div></div>
+      <div class="result" id="recvDone" hidden></div>
+    </div>
   </div>
 </div>
 <div id="toast" role="status"></div>
@@ -1027,6 +1070,242 @@ $('#qrModal').addEventListener('click', e => { if (e.target.id === 'qrModal') hi
 document.addEventListener('keydown', e => { if (e.key === 'Escape') hideQR(); });
 window.addEventListener('hashchange', () => { if (!$('#qrModal').hidden) showQR(); });
 $('#qrCopy').addEventListener('click', async () => { try { await navigator.clipboard.writeText(location.href); toast('Link copied.'); } catch(e){ toast('Copy failed. Select the link and copy it instead.'); } });
+
+/* ---------- beam files by QR (fountain-coded animated QR, fully offline) ---------- */
+/* ---- Beam core: base45 + systematic LT fountain code ---- */
+const B45 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:';
+const B45I = {}; [...B45].forEach((c, i) => B45I[c] = i);
+function b45enc(b){ let s = ''; for (let i = 0; i < b.length; i += 2){ if (i + 1 < b.length){ let x = b[i] * 256 + b[i + 1]; s += B45[x % 45] + B45[((x / 45) | 0) % 45] + B45[(x / 2025) | 0]; } else { const x = b[i]; s += B45[x % 45] + B45[(x / 45) | 0]; } } return s; }
+function b45dec(s){ const out = new Uint8Array(Math.floor(s.length / 3) * 2 + (s.length % 3 ? 1 : 0)); let o = 0;
+  for (let i = 0; i < s.length; i += 3){ const a = B45I[s[i]], b = B45I[s[i + 1]];
+    if (a == null || b == null) return null;
+    if (i + 2 < s.length){ const c = B45I[s[i + 2]]; if (c == null) return null; const x = a + b * 45 + c * 2025; if (x > 65535) return null; out[o++] = x >> 8; out[o++] = x & 255; }
+    else { const x = a + b * 45; if (x > 255) return null; out[o++] = x; } }
+  return out.subarray(0, o); }
+function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+const cdfCache = {};
+function solitonCdf(K){
+  if (cdfCache[K]) return cdfCache[K];
+  const c = 0.03, delta = 0.05, R = c * Math.log(K / delta) * Math.sqrt(K), M = Math.max(1, Math.min(K, Math.round(K / R)));
+  const p = new Float64Array(K + 1);
+  for (let d = 1; d <= K; d++){ p[d] = d === 1 ? 1 / K : 1 / (d * (d - 1)); if (d < M) p[d] += R / (d * K); else if (d === M) p[d] += R * Math.log(R / delta) / K; }
+  let sum = 0; for (let d = 1; d <= K; d++) sum += p[d];
+  const cdf = new Float64Array(K + 1); let acc = 0; for (let d = 1; d <= K; d++){ acc += p[d] / sum; cdf[d] = acc; }
+  return cdfCache[K] = cdf;
+}
+function indicesFor(seed, K, id){
+  if (seed < K) return [seed];
+  const r = rng((seed * 2654435761) ^ (id * 40503)), cdf = solitonCdf(K), u = r();
+  let d = 1; while (d < K && cdf[d] < u) d++;
+  const set = new Set(); while (set.size < d) set.add(Math.floor(r() * K));
+  return [...set];
+}
+const HDR = 13; // ver1 id2 total4 bsize2 seed4
+function makeEncoder(bytes, B){
+  const id = (Math.random() * 65535) | 0, K = Math.max(1, Math.ceil(bytes.length / B));
+  const block = i => { const b = new Uint8Array(B); b.set(bytes.subarray(i * B, Math.min(bytes.length, (i + 1) * B))); return b; };
+  const blocks = Array.from({ length: K }, (_, i) => block(i));
+  let n = 0;
+  return { K, id, next(){
+    const seed = n++, idx = indicesFor(seed, K, id), pkt = new Uint8Array(HDR + B), dv = new DataView(pkt.buffer);
+    pkt[0] = 1; dv.setUint16(1, id); dv.setUint32(3, bytes.length); dv.setUint16(7, B); dv.setUint32(9, seed);
+    const body = pkt.subarray(HDR); for (const i of idx){ const s = blocks[i]; for (let j = 0; j < B; j++) body[j] ^= s[j]; }
+    return b45enc(pkt);
+  }, sent: () => n };
+}
+function makeDecoder(){
+  let st = null;
+  return {
+    get state(){ return st; },
+    add(text){
+      const pkt = b45dec(text); if (!pkt || pkt.length < HDR + 1 || pkt[0] !== 1) return false;
+      const dv = new DataView(pkt.buffer, pkt.byteOffset), id = dv.getUint16(1), total = dv.getUint32(3), B = dv.getUint16(7), seed = dv.getUint32(9);
+      if (pkt.length !== HDR + B) return false;
+      if (!st || st.id !== id){ if (st && st.done) return false; const K = Math.max(1, Math.ceil(total / B)); st = { id, total, B, K, known: new Array(K).fill(null), count: 0, seen: new Set(), pend: new Map(), done: false, bytes: null }; }
+      if (st.done || st.seen.has(seed)) return false; st.seen.add(seed);
+      let idx = new Set(indicesFor(seed, st.K, id)); const data = pkt.slice(HDR);
+      for (const i of [...idx]) if (st.known[i]){ xor(data, st.known[i]); idx.delete(i); }
+      if (!idx.size) return true;
+      const p = { idx, data };
+      if (idx.size === 1) resolve(p); else for (const i of idx){ if (!st.pend.has(i)) st.pend.set(i, new Set()); st.pend.get(i).add(p); }
+      if (st.count === st.K && !st.done){ const out = new Uint8Array(st.total); st.known.forEach((b, i) => out.set(b.subarray(0, Math.min(st.B, st.total - i * st.B)), i * st.B)); st.bytes = out; st.done = true; }
+      return true;
+    }
+  };
+  function xor(a, b){ for (let j = 0; j < a.length; j++) a[j] ^= b[j]; }
+  function resolve(first){
+    const q = [first];
+    while (q.length){
+      const p = q.pop(); if (p.idx.size !== 1) continue; const [i] = p.idx; if (st.known[i]) continue;
+      st.known[i] = p.data; st.count++;
+      const ps = st.pend.get(i); st.pend.delete(i);
+      if (ps) for (const o of ps){ if (o === p || !o.idx.has(i)) continue; xor(o.data, p.data); o.idx.delete(i); if (o.idx.size === 1) q.push(o); }
+    }
+  }
+}
+/* bundle: [4-byte manifest length][manifest JSON][file bytes...] */
+async function packFiles(files){
+  const metas = files.map(f => ({ n: f.name, t: f.type, s: f.size }));
+  const man = new TextEncoder().encode(JSON.stringify(metas)), total = 4 + man.length + files.reduce((s, f) => s + f.size, 0);
+  const out = new Uint8Array(total); new DataView(out.buffer).setUint32(0, man.length); out.set(man, 4);
+  let o = 4 + man.length; for (const f of files){ out.set(new Uint8Array(await f.arrayBuffer()), o); o += f.size; }
+  return out;
+}
+function unpackFiles(bytes){
+  const ml = new DataView(bytes.buffer, bytes.byteOffset).getUint32(0), metas = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + ml)));
+  let o = 4 + ml; return metas.map(m => { const b = bytes.slice(o, o + m.s); o += m.s; return { name: m.n, type: m.t, data: b }; });
+}
+
+const ZX_LIB = 'https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.9/dist/iife/reader/index.js';
+const BSIZE = { 1: 400, 2: 500, 4: 500 };
+const beam = { files: [], timer: null, enc: null, stream: null, scanning: false, wake: null, received: [] };
+const bm$ = id => document.getElementById(id);
+bm$('beamBtn').addEventListener('click', () => { bm$('beamModal').hidden = false; bm$('beamClose').focus(); });
+function closeBeam(){ stopSend(); stopRecv(); bm$('beamModal').hidden = true; bm$('beamBtn').focus(); }
+bm$('beamClose').addEventListener('click', closeBeam);
+bm$('beamModal').addEventListener('click', e => { if (e.target.id === 'beamModal') closeBeam(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !bm$('beamModal').hidden) closeBeam(); });
+function setTab(t){
+  const send = t === 'send';
+  bm$('tabSend').setAttribute('aria-selected', send); bm$('tabRecv').setAttribute('aria-selected', !send);
+  bm$('paneSend').hidden = !send; bm$('paneRecv').hidden = send;
+  if (send) stopRecv(); else stopSend();
+}
+bm$('tabSend').addEventListener('click', () => setTab('send'));
+bm$('tabRecv').addEventListener('click', () => setTab('recv'));
+
+/* -- send -- */
+wireDrop(bm$('beamDrop'), bm$('beamInput'), fs => { beam.files.push(...fs); renderBeamList(); });
+bm$('beamMode').value = window.innerWidth > 900 ? '4' : '2';
+function renderBeamList(){
+  bm$('beamList').innerHTML = beam.files.map((f, i) => `<div class="frow"><span class="nm">${esc(f.name)}</span><small>${kb(f.size)}</small><button class="ib" type="button" data-bdel="${i}" aria-label="Remove">✕</button></div>`).join('');
+  bm$('beamStart').disabled = !beam.files.length; beamEstimate();
+}
+bm$('beamList').addEventListener('click', e => { const b = e.target.closest('[data-bdel]'); if (b){ beam.files.splice(+b.dataset.bdel, 1); renderBeamList(); } });
+function beamEstimate(){
+  if (!beam.files.length){ bm$('beamEst').textContent = ''; return; }
+  const shrink = bm$('beamShrink').checked;
+  const bytes = beam.files.reduce((s, f) => s + (shrink && /^image\/(jpeg|png|webp|heic)/.test(f.type) ? Math.min(f.size, 350000) : f.size), 0);
+  const codes = +bm$('beamMode').value, fps = +bm$('beamFps').value, secs = Math.ceil(bytes / BSIZE[codes]) * 1.3 / (codes * fps);
+  bm$('beamEst').textContent = `About ${secs < 60 ? Math.max(2, Math.round(secs)) + ' seconds' : Math.round(secs / 60) + ' min'} in good light`;
+}
+['beamMode','beamFps','beamShrink'].forEach(id => bm$(id).addEventListener('input', () => { bm$('fpsV').textContent = bm$('beamFps').value; beamEstimate(); if (beam.timer) restartTimer(); }));
+async function shrinkImg(f){
+  if (!/^image\/(jpeg|png|webp)/.test(f.type)) return f;
+  try {
+    const b = await createImageBitmap(f), s = Math.min(1, 1600 / Math.max(b.width, b.height)), c = document.createElement('canvas');
+    c.width = Math.round(b.width * s); c.height = Math.round(b.height * s); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height);
+    const out = await canvasBlob(c, 'image/jpeg', .8);
+    return out && out.size < f.size ? new File([out], base(f.name) + '.jpg', { type: 'image/jpeg' }) : f;
+  } catch(e){ return f; }
+}
+bm$('beamStart').addEventListener('click', async () => {
+  bm$('beamStart').disabled = true; bm$('beamEst').textContent = 'Preparing…';
+  try {
+    await need(QR_LIB);
+    const files = bm$('beamShrink').checked ? await Promise.all(beam.files.map(shrinkImg)) : beam.files;
+    const bytes = await packFiles(files), codes = +bm$('beamMode').value;
+    beam.enc = makeEncoder(bytes, BSIZE[codes]); beam.bytes = bytes.length;
+    bm$('sendSetup').hidden = true; bm$('sendLive').hidden = false; bm$('beamBox').classList.add('live');
+    try { beam.wake = await navigator.wakeLock.request('screen'); } catch(e){}
+    restartTimer();
+  } catch(e){ toast(e.message || 'Could not start.'); bm$('beamStart').disabled = false; beamEstimate(); }
+});
+function restartTimer(){ clearInterval(beam.timer); beam.timer = setInterval(drawBeam, 1000 / +bm$('beamFps').value); drawBeam(); }
+function drawBeam(){
+  const codes = +bm$('beamMode').value, c = bm$('beamCanvas'), wrap = c.parentElement;
+  const W = wrap.clientWidth, H = Math.max(240, window.innerHeight * .68);
+  const cols = codes === 4 ? 2 : codes === 2 ? (W > H ? 2 : 1) : 1, rows = Math.ceil(codes / cols);
+  const qs = Array.from({ length: codes }, () => { const q = qrcode(0, 'L'); q.addData(beam.enc.next(), 'Alphanumeric'); q.make(); return q; });
+  const n = qs[0].getModuleCount(), quiet = 4, cellCss = Math.max(1, Math.floor(Math.min(W / cols, H / rows) / (n + quiet * 2)));
+  const tile = (n + quiet * 2) * cellCss, dpr = Math.min(2, window.devicePixelRatio || 1);
+  c.style.width = tile * cols + 'px'; c.style.height = tile * rows + 'px';
+  c.width = tile * cols * dpr; c.height = tile * rows * dpr;
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, tile * cols, tile * rows); ctx.fillStyle = '#000';
+  qs.forEach((q, k) => {
+    const ox = (k % cols) * tile + quiet * cellCss, oy = Math.floor(k / cols) * tile + quiet * cellCss, m = q.getModuleCount();
+    for (let r = 0; r < m; r++){ let start = -1;
+      for (let col = 0; col <= m; col++){ const d = col < m && q.isDark(r, col);
+        if (d && start < 0) start = col; else if (!d && start >= 0){ ctx.fillRect(ox + start * cellCss, oy + r * cellCss, (col - start) * cellCss, cellCss); start = -1; } } }
+  });
+  const sent = beam.enc.sent(), pct = Math.min(100, Math.round(sent / beam.enc.K * 100));
+  bm$('beamInfo').textContent = `${kb(beam.bytes)} · ${pct < 100 ? 'first pass ' + pct + '%' : 'looping, extra codes fill any gaps'} · keep going until the other device says Done`;
+}
+function stopSend(){
+  clearInterval(beam.timer); beam.timer = null;
+  if (beam.wake){ beam.wake.release().catch(() => {}); beam.wake = null; }
+  bm$('sendSetup').hidden = false; bm$('sendLive').hidden = true; bm$('beamBox').classList.remove('live');
+  bm$('beamStart').disabled = !beam.files.length; beamEstimate();
+}
+bm$('beamStop').addEventListener('click', stopSend);
+
+/* -- receive -- */
+bm$('recvStart').addEventListener('click', startRecv);
+bm$('recvStop').addEventListener('click', stopRecv);
+async function startRecv(){
+  bm$('recvDone').hidden = true;
+  try {
+    beam.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+  } catch(e){ toast('Camera access was blocked. Allow the camera for this site and try again.'); return; }
+  const v = bm$('recvVideo'); v.srcObject = beam.stream; await v.play().catch(() => {});
+  bm$('recvSetup').hidden = true; bm$('recvLive').hidden = false; bm$('recvBar').style.width = '0%'; bm$('recvInfo').textContent = 'Looking for codes…';
+  let detect;
+  try {
+    if ('BarcodeDetector' in window && (await BarcodeDetector.getSupportedFormats()).includes('qr_code')){
+      const det = new BarcodeDetector({ formats: ['qr_code'] }); detect = async () => (await det.detect(v)).map(c => c.rawValue);
+    }
+  } catch(e){}
+  if (!detect){
+    bm$('recvInfo').textContent = 'Loading the scanner…';
+    try { await need(ZX_LIB); } catch(e){ toast(e.message); stopRecv(); return; }
+    const cv = document.createElement('canvas'), cx = cv.getContext('2d', { willReadFrequently: true });
+    detect = async () => {
+      const s = Math.min(1, 1280 / (v.videoWidth || 1280)); cv.width = Math.round((v.videoWidth || 640) * s); cv.height = Math.round((v.videoHeight || 480) * s);
+      cx.drawImage(v, 0, 0, cv.width, cv.height);
+      const res = await ZXingWASM.readBarcodes(cx.getImageData(0, 0, cv.width, cv.height), { formats: ['QRCode'], maxNumberOfSymbols: 4, tryHarder: false });
+      return res.filter(r => r.isValid).map(r => r.text);
+    };
+  }
+  const dec = makeDecoder(); let t0 = 0; beam.scanning = true;
+  const loop = async () => {
+    if (!beam.scanning) return;
+    try {
+      if (v.readyState >= 2){
+        const texts = await detect();
+        for (const t of texts) if (dec.add(t) && !t0) t0 = performance.now();
+        const st = dec.state;
+        if (st){
+          const pct = Math.round(st.count / st.K * 100), secs = (performance.now() - t0) / 1000;
+          bm$('recvBar').style.width = pct + '%';
+          bm$('recvInfo').textContent = `${pct}% of ${kb(st.total)}${secs > 1 ? ' · ' + kb(st.count * st.B / secs) + '/s' : ''}`;
+          if (st.done){ finishRecv(st.bytes); return; }
+        }
+      }
+    } catch(e){}
+    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(loop); else requestAnimationFrame(loop);
+  };
+  loop();
+}
+function stopRecv(){
+  beam.scanning = false;
+  if (beam.stream){ beam.stream.getTracks().forEach(t => t.stop()); beam.stream = null; }
+  bm$('recvVideo').srcObject = null; bm$('recvSetup').hidden = false; bm$('recvLive').hidden = true;
+}
+function finishRecv(bytes){
+  stopRecv();
+  let files;
+  try { files = unpackFiles(bytes).map(f => new File([f.data], f.name, { type: f.type || 'application/octet-stream' })); }
+  catch(e){ toast('The transfer arrived damaged. Please try again.'); return; }
+  beam.received = files;
+  bm$('recvDone').innerHTML = `<b>Done. ${files.length} file${files.length === 1 ? '' : 's'} received.</b>${files.map((f, i) => `<div class="row"><span>${esc(f.name)} · ${kb(f.size)}</span><button class="btn sm" type="button" data-rdl="${i}">Download</button></div>`).join('')}<div class="row"><button class="btn primary" type="button" id="recvUse">Open in a tool</button><button class="btn sm" type="button" id="recvAgain">Receive more</button></div>`;
+  bm$('recvDone').hidden = false;
+  if (navigator.vibrate) navigator.vibrate(120);
+}
+bm$('recvDone').addEventListener('click', e => {
+  const d = e.target.closest('[data-rdl]'); if (d){ const f = beam.received[+d.dataset.rdl]; download(f, f.name); return; }
+  if (e.target.id === 'recvUse'){ closeBeam(); routeFiles(beam.received); }
+  if (e.target.id === 'recvAgain') startRecv();
+});
 
 /* ---------- per-page SEO meta ---------- */
 const SITE = 'https://purirahull.github.io/pdf-on-the-house/';
